@@ -69,9 +69,7 @@ async def async_setup_entry(hass: "HomeAssistant", config_entry: "ConfigEntry") 
             service_name = f"{daemon_class}_{daemon_method}"
 
         LOGGER.info("Register service %s", service_name)
-        hass.services.async_register(
-            DOMAIN, service_name, netdaemon_noop
-        )
+        hass.services.async_register(DOMAIN, service_name, netdaemon_noop)
 
     async def netdaemon_noop(_call):
         """Do nothing for now, the netdaemon subscribes to this service."""

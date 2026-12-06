@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 
     from .client import NetDaemonClient
 
+
 async def async_setup_entry(
     hass: "HomeAssistant", _config_entry: "ConfigEntry", async_add_devices
 ) -> None:
@@ -33,9 +34,7 @@ async def async_setup_entry(
     for entity in client.entities:
         if entity.split(".")[0] == PLATFORM_SELECT:
             LOGGER.debug("Adding %s", entity)
-            selects.append(
-                NetDaemonSelect(coordinator, entity.split(".")[1])
-            )
+            selects.append(NetDaemonSelect(coordinator, entity.split(".")[1]))
 
     if selects:
         async_add_devices(selects)
