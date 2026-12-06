@@ -1,5 +1,4 @@
 """NetDaemon integration."""
-import asyncio
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
@@ -150,7 +149,7 @@ async def async_setup_entry(hass: "HomeAssistant", config_entry: "ConfigEntry") 
     # Platforms
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
 
-    config_entry.add_update_listener(async_reload_entry)
+    config_entry.async_on_unload(config_entry.add_update_listener(async_reload_entry))
 
     # API
     hass.http.register_view(NetDaemonApi())
@@ -159,18 +158,9 @@ async def async_setup_entry(hass: "HomeAssistant", config_entry: "ConfigEntry") 
 
 async def async_unload_entry(hass: "HomeAssistant", entry: "ConfigEntry") -> bool:
     """Handle removal of an entry."""
-    unloaded = False
-    if str(entry.state) in ["ConfigEntryState.LOADED", "loaded"]:
-        unloaded = all(
-            await asyncio.gather(
-                *[
-                    hass.config_entries.async_forward_entry_unload(entry, platform)
-                    for platform in PLATFORMS
-                ]
-            )
-        )
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
-        del hass.data[DOMAIN]
+        hass.data.pop(DOMAIN, None)
 
     return unloaded
 
@@ -185,6 +175,5 @@ async def async_remove_entry(
 async def async_reload_entry(
     hass: "HomeAssistant", config_entry: "ConfigEntry"
 ) -> None:
-    """Reload the config entry."""
-    await async_unload_entry(hass, config_entry)
-    await async_setup_entry(hass, config_entry)
+    """Reload the config entry through Home Assistant so platforms are set up again."""
+    await hass.config_entries.async_reload(config_entry.entry_id)

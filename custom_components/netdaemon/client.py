@@ -12,9 +12,11 @@ from .const import (
     ATTR_STATE,
     ATTR_UNIT,
     ATTR_OPTIONS,
+    DOMAIN,
     LOGGER,
     STORAGE_VERSION,
 )
+from .entity import nd_unique_id
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -79,9 +81,12 @@ class NetDaemonClient:
             return
         LOGGER.info("Removing entity %s", entity_id)
         del self._entities[data[ATTR_ENTITY_ID]]
-        registry: entity_registry.EntityRegistry = (
-            await entity_registry.async_get_registry(self.hass)
+        # Look the entity up by unique ID: Home Assistant may have registered it under
+        # another entity ID than the one NetDaemon created it with.
+        registry = entity_registry.async_get(self.hass)
+        registered_entity_id = registry.async_get_entity_id(
+            entity_id.split(".", 1)[0], DOMAIN, nd_unique_id(entity_id)
         )
-        if data[ATTR_ENTITY_ID] in registry.entities:
-            registry.async_remove(data[ATTR_ENTITY_ID])
+        if registered_entity_id:
+            registry.async_remove(registered_entity_id)
         await self.store.async_save(self._entities)
