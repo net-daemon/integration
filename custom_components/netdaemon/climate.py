@@ -65,7 +65,7 @@ class NetDaemonClimateEntity(NetDaemonEntity, ClimateEntity):
         return self._data_point(ATTR_ATTRIBUTES, {}).get(ATTR_SUPPORTED_FEATURES, 0)
 
     @property
-    def temperature_unit(self) -> str:
+    def native_temperature_unit(self) -> str:
         """Return the unit of measurement used by the platform."""
         if not self.entity_id:
             return TEMP_CELSIUS
@@ -84,14 +84,14 @@ class NetDaemonClimateEntity(NetDaemonEntity, ClimateEntity):
         return self._data_point(ATTR_STATE, "off")
 
     @property
-    def current_temperature(self) -> float:
+    def native_current_temperature(self) -> float:
         """Return the current temperature."""
         if not self.entity_id:
             return 0.0
         return self._data_point(ATTR_ATTRIBUTES, {}).get(ATTR_CURRENT_TEMPERATURE, 0.0)
 
     @property
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         """Return the temperature we try to reach."""
         if not self.entity_id:
             return 0.0
