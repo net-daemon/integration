@@ -30,7 +30,7 @@ async def async_setup_entry(
     for entity in client.entities:
         if entity.split(".")[0] == PLATFORM_SENSOR:
             LOGGER.debug("Adding %s", entity)
-            sensors.append(NetDaemonSensor(coordinator, entity.split(".")[1]))
+            sensors.append(NetDaemonSensor(coordinator, entity))
 
     if sensors:
         async_add_devices(sensors)

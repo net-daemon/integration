@@ -34,7 +34,7 @@ async def async_setup_entry(
     for entity in client.entities:
         if entity.split(".")[0] == PLATFORM_SWITCH:
             LOGGER.debug("Adding %s", entity)
-            switches.append(NetDaemonSwitch(coordinator, entity.split(".")[1]))
+            switches.append(NetDaemonSwitch(coordinator, entity))
 
     if switches:
         async_add_devices(switches)
@@ -60,13 +60,13 @@ class NetDaemonSwitch(NetDaemonEntity, SwitchEntity):
     async def _turn_on(self) -> None:
         """Toggle the switch entity."""
         await self.hass.data[DOMAIN][ATTR_CLIENT].entity_update(
-            {ATTR_ENTITY_ID: self.entity_id, ATTR_STATE: True}
+            {ATTR_ENTITY_ID: self._nd_entity_id, ATTR_STATE: True}
         )
         self.async_write_ha_state()
 
     async def _turn_off(self) -> None:
         """Toggle the switch entity."""
         await self.hass.data[DOMAIN][ATTR_CLIENT].entity_update(
-            {ATTR_ENTITY_ID: self.entity_id, ATTR_STATE: False}
+            {ATTR_ENTITY_ID: self._nd_entity_id, ATTR_STATE: False}
         )
         self.async_write_ha_state()

@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components.climate import (
     ClimateEntity,
+    ClimateEntityFeature,
     ATTR_HVAC_MODE,
     ATTR_HVAC_MODES,
     ATTR_FAN_MODE,
@@ -46,9 +47,7 @@ async def async_setup_entry(
     for entity in client.entities:
         if entity.split(".")[0] == PLATFORM_CLIMATE:
             LOGGER.debug("Adding %s", entity)
-            climate_entities.append(
-                NetDaemonClimateEntity(coordinator, entity.split(".")[1])
-            )
+            climate_entities.append(NetDaemonClimateEntity(coordinator, entity))
 
     if climate_entities:
         async_add_devices(climate_entities)
@@ -58,17 +57,15 @@ class NetDaemonClimateEntity(NetDaemonEntity, ClimateEntity):
     """NetDaemon ClimateEntity class."""
 
     @property
-    def supported_features(self) -> int:
+    def supported_features(self) -> ClimateEntityFeature:
         """Return the list of supported features."""
-        if not self.entity_id:
-            return 0
-        return self._data_point(ATTR_ATTRIBUTES, {}).get(ATTR_SUPPORTED_FEATURES, 0)
+        return ClimateEntityFeature(
+            self._data_point(ATTR_ATTRIBUTES, {}).get(ATTR_SUPPORTED_FEATURES, 0)
+        )
 
     @property
-    def temperature_unit(self) -> str:
+    def native_temperature_unit(self) -> str:
         """Return the unit of measurement used by the platform."""
-        if not self.entity_id:
-            return TEMP_CELSIUS
         return self._data_point(ATTR_ATTRIBUTES, {}).get(
             ATTR_TEMPERATURE_UNIT, TEMP_CELSIUS
         )
@@ -79,29 +76,21 @@ class NetDaemonClimateEntity(NetDaemonEntity, ClimateEntity):
 
         Need to be one of HVAC_MODE_*.
         """
-        if not self.entity_id:
-            return "off"
         return self._data_point(ATTR_STATE, "off")
 
     @property
-    def current_temperature(self) -> float:
+    def native_current_temperature(self) -> float:
         """Return the current temperature."""
-        if not self.entity_id:
-            return 0.0
         return self._data_point(ATTR_ATTRIBUTES, {}).get(ATTR_CURRENT_TEMPERATURE, 0.0)
 
     @property
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         """Return the temperature we try to reach."""
-        if not self.entity_id:
-            return 0.0
         return self._data_point(ATTR_ATTRIBUTES, {}).get(ATTR_TEMPERATURE, 0.0)
 
     @property
     def target_humidity(self) -> int:
         """Return the humidity we try to reach."""
-        if not self.entity_id:
-            return 0
         return self._data_point(ATTR_ATTRIBUTES, {}).get(ATTR_HUMIDITY, 0)
 
     @property
@@ -110,9 +99,6 @@ class NetDaemonClimateEntity(NetDaemonEntity, ClimateEntity):
 
         Need to be a subset of HVAC_MODES.
         """
-        if not self.entity_id:
-            return ["off"]
-
         return self._data_point(ATTR_ATTRIBUTES, {}).get(ATTR_HVAC_MODES, ["off"])
 
     @property
@@ -121,22 +107,16 @@ class NetDaemonClimateEntity(NetDaemonEntity, ClimateEntity):
 
         Requires SUPPORT_FAN_MODE.
         """
-        if not self.entity_id:
-            return ["off"]
-
         return self._data_point(ATTR_ATTRIBUTES, {}).get(ATTR_FAN_MODES, ["off"])
 
     async def async_set_temperature(self, **kwargs) -> None:
         """Set new target temperature."""
-        if not self.entity_id:
-            LOGGER.error("Setting target temperature on non existing climate entity")
-            return
         temperature = kwargs.get(ATTR_TEMPERATURE)
         attributes = self._data_point(ATTR_ATTRIBUTES, {})
         attributes[ATTR_TEMPERATURE] = temperature
         await self.hass.data[DOMAIN][ATTR_CLIENT].entity_update(
             {
-                ATTR_ENTITY_ID: self.entity_id,
+                ATTR_ENTITY_ID: self._nd_entity_id,
                 ATTR_ATTRIBUTES: attributes,
             }
         )
@@ -144,14 +124,11 @@ class NetDaemonClimateEntity(NetDaemonEntity, ClimateEntity):
 
     async def async_set_humidity(self, humidity: int) -> None:
         """Set new target humidity."""
-        if not self.entity_id:
-            LOGGER.error("Setting target humidity on non existing climate entity")
-            return
         attributes = self._data_point(ATTR_ATTRIBUTES, {})
         attributes[ATTR_HUMIDITY] = humidity
         await self.hass.data[DOMAIN][ATTR_CLIENT].entity_update(
             {
-                ATTR_ENTITY_ID: self.entity_id,
+                ATTR_ENTITY_ID: self._nd_entity_id,
                 ATTR_ATTRIBUTES: attributes,
             }
         )
@@ -159,14 +136,11 @@ class NetDaemonClimateEntity(NetDaemonEntity, ClimateEntity):
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         """Set new target fan mode."""
-        if not self.entity_id:
-            LOGGER.error("Setting target humidity on non existing climate entity")
-            return
         attributes = self._data_point(ATTR_ATTRIBUTES, {})
         attributes[ATTR_FAN_MODE] = fan_mode
         await self.hass.data[DOMAIN][ATTR_CLIENT].entity_update(
             {
-                ATTR_ENTITY_ID: self.entity_id,
+                ATTR_ENTITY_ID: self._nd_entity_id,
                 ATTR_ATTRIBUTES: attributes,
             }
         )
@@ -174,16 +148,12 @@ class NetDaemonClimateEntity(NetDaemonEntity, ClimateEntity):
 
     async def async_set_hvac_mode(self, hvac_mode: str) -> None:
         """Set new target hvac mode."""
-        if not self.entity_id:
-            LOGGER.error("Setting hvac mode on non existing climate entity")
-            return
-
         attributes = self._data_point(ATTR_ATTRIBUTES, {})
         attributes[ATTR_HVAC_MODE] = hvac_mode
-        LOGGER.debug("Set hwac_mode %s %s", self.entity_id, hvac_mode)
+        LOGGER.debug("Set hwac_mode %s %s", self._nd_entity_id, hvac_mode)
         await self.hass.data[DOMAIN][ATTR_CLIENT].entity_update(
             {
-                ATTR_ENTITY_ID: self.entity_id,
+                ATTR_ENTITY_ID: self._nd_entity_id,
                 ATTR_STATE: hvac_mode,
                 ATTR_ATTRIBUTES: attributes,
             }

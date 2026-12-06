@@ -18,28 +18,36 @@ from .const import (
 )
 
 
+def nd_unique_id(nd_entity_id: str) -> str:
+    """Return the unique ID of the entity NetDaemon created as nd_entity_id."""
+    return f"{ND_ID}_{nd_entity_id.split('.', 1)[1]}"
+
+
 class NetDaemonEntity(CoordinatorEntity):
     """NetDaemon entity."""
 
     def __init__(
         self,
         coordinator: DataUpdateCoordinator,
-        name: str,
+        nd_entity_id: str,
     ) -> None:
-        """Initialize."""
+        """Initialize.
+
+        nd_entity_id is the entity ID NetDaemon created the entity with. Data is keyed
+        on it, so lookups keep working when Home Assistant assigns or the user picks
+        another entity ID. It is also the suggested entity ID for new entities.
+        """
         super().__init__(coordinator)
         self._coordinator = coordinator
-        self._name = name
+        self._nd_entity_id = nd_entity_id
+        self._name = nd_entity_id.split(".", 1)[1]
+        self.entity_id = nd_entity_id
 
     def _data_point(self, key, default=None):
-        if not self.entity_id:
-            return None
-        if not self._coordinator.data:
-            return None
         if not self.available:
-            return None
+            return default
 
-        return self._coordinator.data.get(self.entity_id, {}).get(key, default)
+        return self._coordinator.data.get(self._nd_entity_id, {}).get(key, default)
 
     @property
     def name(self):
@@ -49,7 +57,7 @@ class NetDaemonEntity(CoordinatorEntity):
     @property
     def unique_id(self):
         """Return a unique ID to use for this sensor."""
-        return f"{ND_ID}_{self._name}"
+        return nd_unique_id(self._nd_entity_id)
 
     @property
     def unit_of_measurement(self):
@@ -58,7 +66,11 @@ class NetDaemonEntity(CoordinatorEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.entity_id in self._coordinator.data
+        return (
+            super().available
+            and bool(self._coordinator.data)
+            and self._nd_entity_id in self._coordinator.data
+        )
 
     @property
     def icon(self):
@@ -88,10 +100,7 @@ class NetDaemonEntity(CoordinatorEntity):
     def extra_state_attributes(self):
         """Return attributes for the sensor."""
         attributes = {"integration": DOMAIN}
-        for attr in self._data_point(ATTR_ATTRIBUTES, {}):
-            attributes[attr] = self._coordinator.data[self.entity_id][ATTR_ATTRIBUTES][
-                attr
-            ]
+        attributes.update(self._data_point(ATTR_ATTRIBUTES, {}) or {})
         return attributes
 
     @callback

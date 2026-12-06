@@ -33,9 +33,7 @@ async def async_setup_entry(
     for entity in client.entities:
         if entity.split(".")[0] == PLATFORM_BINARY_SENSOR:
             LOGGER.debug("Adding %s", entity)
-            binary_sensors.append(
-                NetDaemonBinarySensor(coordinator, entity.split(".")[1])
-            )
+            binary_sensors.append(NetDaemonBinarySensor(coordinator, entity))
 
     if binary_sensors:
         async_add_devices(binary_sensors)
